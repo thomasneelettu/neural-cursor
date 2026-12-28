@@ -17,7 +17,7 @@ export default function Page() {
   const a = d?.a;
   return (
     <main>
-      <nav><span aria-current="page">Arm: how decoders age</span><Link href="/cursor">Cursor: decoding live</Link></nav>
+      <nav><span aria-current="page">Arm: how decoders age</span><Link href="/cursor">Cursor: decoding live</Link><Link href="/copilot">Arm: co-pilot</Link></nav>
       <h1>A brain decoder goes stale in days</h1>
       <p>A person with a spinal cord injury watched a virtual arm and tried to move along with it, while sensors in their motor cortex recorded the spikes. I trained a decoder on the first day, then ran it on recordings from the next five and a half weeks.</p>
       {err && <p role="alert">The recordings didn&apos;t load. Refresh to try again.</p>}

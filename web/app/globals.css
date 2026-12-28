@@ -44,3 +44,6 @@ figure{margin:28px 0 0}
 .rates canvas{height:420px;border:0;background:none}
 .cols{display:grid;grid-template-columns:repeat(13,1fr);font-size:13px;margin:6px 0 8px}
 @media(max-width:700px){.arm{height:400px}fieldset{flex-wrap:wrap}fieldset span{padding:9px 10px;font-size:15px}.cols{font-size:11px}table{font-size:15px}th,td{padding-right:14px}}
+video{display:block;width:100%;aspect-ratio:16/9;background:var(--board);border:1px solid var(--line)}
+figcaption{margin-top:10px;max-width:64ch;color:var(--soft);font-size:15px}
+.scroll{overflow-x:auto}
