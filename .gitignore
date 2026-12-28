@@ -1,0 +1,9 @@
+.venv/
+data/
+node_modules/
+.next/
+out/
+__pycache__/
+*.tsbuildinfo
+.DS_Store
+next-env.d.ts
