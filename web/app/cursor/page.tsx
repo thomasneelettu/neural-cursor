@@ -17,7 +17,7 @@ export default function Page() {
   return (
     <main>
       {m?.synthetic && <p className="warn"><strong>Test build on synthetic data.</strong> These spikes were made by a script, not recorded from a brain. Run setup.sh to train on the real recording.</p>}
-      <nav><Link href="/">Arm: how decoders age</Link><span aria-current="page">Cursor: decoding live</span></nav>
+      <nav><Link href="/">Arm: how decoders age</Link><span aria-current="page">Cursor: decoding live</span><Link href="/copilot">Arm: co-pilot</Link></nav>
       <h1>Moving a cursor with spikes</h1>
       <p>Neurons in motor cortex fire in patterns that track where the arm is going. The decoders on this page read those spikes 20 milliseconds at a time and turn them into cursor movement, entirely in your browser.</p>
       {err && <p role="alert">The model files didn&apos;t load. Refresh to try again.</p>}
