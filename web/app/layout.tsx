@@ -5,8 +5,8 @@ import "./globals.css";
 import type { ReactNode } from "react";
 
 export const metadata = {
-  title: "Neural Cursor",
-  description: "Decoding cursor movement from motor cortex spikes, live in your browser.",
+  title: "How brain decoders age",
+  description: "A 3D arm driven by recorded human motor cortex activity, and what happens to the decoder over 40 days.",
 };
 export const viewport = { width: "device-width", initialScale: 1 };
 

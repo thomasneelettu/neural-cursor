@@ -1,44 +1,65 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { NAMES } from "../components/Picker";
-import Play from "../components/Play";
-import Replay, { type Clip } from "../components/Replay";
-import type { Kind, Model } from "../lib/decoders";
+import Arm from "../components/Arm";
+import DayChart from "../components/DayChart";
+import Rates from "../components/Rates";
+import { MODES, loadAging, type Aging, type Mode } from "../lib/aging";
+
+const fmt = (x: number) => x.toFixed(2).replace("-", "\u2212");
 
 export default function Page() {
-  const [d, setD] = useState<{ m: Model; clip: Clip } | null>(null);
+  const [d, setD] = useState<{ a: Aging; bin: Int16Array } | null>(null);
   const [err, setErr] = useState(false);
-  useEffect(() => {
-    Promise.all(["model.json", "replay.json"].map((u) => fetch(u).then((r) => { if (!r.ok) throw 0; return r.json(); })))
-      .then(([m, clip]) => setD({ m, clip })).catch(() => setErr(true));
-  }, []);
-  const m = d?.m;
+  const [day, setDay] = useState(9);
+  const [mode, setMode] = useState<Mode>("alone");
+  useEffect(() => { loadAging().then(setD).catch(() => setErr(true)); }, []);
+  const a = d?.a;
   return (
     <main>
-      {m?.synthetic && <p className="warn"><strong>Test build on synthetic data.</strong> These spikes were made by a script, not recorded from a brain. Run setup.sh to train on the real recording.</p>}
-      <h1>Moving a cursor with spikes</h1>
-      <p>Neurons in motor cortex fire in patterns that track where the arm is going. The decoders on this page read those spikes 20 milliseconds at a time and turn them into cursor movement, entirely in your browser.</p>
-      {err && <p role="alert">The model files didn&apos;t load. Refresh to try again.</p>}
-      {!d && !err && <p>Loading the decoders…</p>}
-      {d && m && <>
+      <nav><span aria-current="page">Arm: how decoders age</span><Link href="/cursor">Cursor: decoding live</Link></nav>
+      <h1>A brain decoder goes stale in days</h1>
+      <p>A person with a spinal cord injury watched a virtual arm and tried to move along with it, while sensors in their motor cortex recorded the spikes. I trained a decoder on the first day, then ran it on recordings from the next five and a half weeks.</p>
+      {err && <p role="alert">The recordings didn&apos;t load. Refresh to try again.</p>}
+      {!d && !err && <p>Loading the recordings…</p>}
+      {d && a && <>
+        <Arm a={a} bin={d.bin} day={day} mode={mode} />
+        <div className="bar">
+          <fieldset aria-label="What to do about it">
+            {(Object.keys(MODES) as Mode[]).map((k) => (
+              <label key={k}><input type="radio" name="mode" checked={mode === k} onChange={() => setMode(k)} /><span>{MODES[k].label}</span></label>
+            ))}
+          </fieldset>
+          <label className="slide day"><span>Day <output>{a.days[day] + 1}</output></span>
+            <input type="range" min={0} max={a.days.length - 1} value={day} onChange={(e) => setDay(+e.target.value)} aria-valuetext={`Day ${a.days[day] + 1}`} />
+          </label>
+          <span className="num">R² {fmt(a.scores[mode][day])}</span>
+        </div>
+        <p className="note">{MODES[mode].note}</p>
+
         <section>
-          <h2>{m.synthetic ? "Replay a test recording" : "Replay a real recording"}</h2>
-          <p>{m.synthetic ? "Generated" : "A monkey's"} reaches, from a stretch the decoders never trained on. Each row on the right is one of {m.units} neurons. The decoded path restarts from the true position every 3 seconds, because small velocity errors add up.</p>
-          <Replay m={m} clip={d.clip} />
-        </section>
-        <section>
-          <h2>Try steering it yourself</h2>
-          <p>Point or drag on the grid. Your aim drives simulated neurons whose tuning was fitted to the recording, and the decoder sees only their spikes. Then take neurons away and see how long you keep control. Lost channels are masked at their average rate, as if the system knew they had died.</p>
-          <Play m={m} />
-        </section>
-        <section>
-          <h2>How well it works</h2>
-          <p>Velocity R² on the last 20% of the recording, held out in time. 1 is perfect and 0 is no better than guessing the average.</p>
-          <table><thead><tr><th>Decoder</th><th>R²</th></tr></thead><tbody>
-            {(Object.keys(NAMES) as Kind[]).map((k) => <tr key={k}><td>{NAMES[k]}</td><td className="num">{m.r2[k].toFixed(3)}</td></tr>)}
+          <h2>Old data beat new calibration</h2>
+          <p>Each line is one way of handling a new day. A score of 1 is perfect, and 0 is no better than always guessing the average. Tap a day to load it above.</p>
+          <DayChart a={a} day={day} mode={mode} pick={setDay} />
+          <table><thead><tr><th>On the last 7 days</th><th>Labeled data needed that day</th><th>R² (95% range)</th></tr></thead><tbody>
+            {([["alone", "Leave it alone", "None"], ["rezero", "Re-center each sensor", "None"], ["recal", "Recalibrate", "48 seconds"], ["past", "Learn from every past day", "None"], ["past_recal", "Past days, plus recalibrate", "48 seconds"]] as const).map(([k, name, need]) => (
+              <tr key={k}><td>{name}</td><td>{need}</td><td className="num">{fmt(a.summary[k][0])} ({fmt(a.summary[k][1])} to {fmt(a.summary[k][2])})</td></tr>
+            ))}
           </tbody></table>
-          <p>This is one {m.synthetic ? "synthetic" : "animal, one"} session of {Math.round(m.seconds / 60)} minutes. The steering game is a simulation, so its scores can&apos;t be compared with results from people using implants.</p>
-          {!m.synthetic && <p>Data: <a href="https://dandiarchive.org/dandiset/000129">MC_RTT, DANDI 000129</a>, recorded by Joseph O&apos;Doherty and colleagues, packaged by the <a href="https://neurallatents.github.io">Neural Latents Benchmark</a>, CC BY 4.0. Binned and filtered here.</p>}
+          <p>The decoder that had seen many past days beat the recalibrated day 1 decoder on all seven test days, and adding fresh labels on top barely helped. It also had far more training data, which is the point: that data already exists, and nobody had to stop and practice. Neuralink reported the same direction at a vastly larger scale: <a href="https://neuralink.com/updates/pretraining-on-50000-hours/">pretraining on 50,000 hours</a> let some decoders last for weeks.</p>
+        </section>
+
+        <section>
+          <h2>What changes underneath</h2>
+          <p>Each row is one of 176 sensor channels, sorted by how busy it was on day 1. If nothing drifted, every row would stay one shade from left to right.</p>
+          <Rates a={a} />
+        </section>
+
+        <section>
+          <h2>What this doesn&apos;t show</h2>
+          <p>Even the best method here is weak on later days, so nobody could comfortably use this arm. The person was following a scripted movement and couldn&apos;t correct mistakes, which live users do constantly. It&apos;s one person, a linear decoder, and seven test days.</p>
+          <p>I picked settings on the first six days. After a first look at the last seven, I capped extreme sensor readings, because one electrode jumped from 14 to 105 spikes per second on day 37, and let the decoder learn from every earlier day. So the final scores come from a second look at the test days.</p>
+          <p>Data: <a href="https://dandiarchive.org/dandiset/000954">FALCON H1, DANDI 000954</a>, from the Rehab Neural Engineering Labs at the University of Pittsburgh, CC BY 4.0. Dates are shifted in the source for privacy. Code is on <a href="https://github.com/thomasneelettu/neural-cursor">GitHub</a>.</p>
         </section>
       </>}
     </main>
